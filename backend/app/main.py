@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi import HTTPException
+from fastapi import Query
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 
@@ -92,6 +93,11 @@ async def _request_database_api(method: str, path: str, payload: dict[str, Any] 
 
 @app.get("/api/clinics")
 async def get_clinics() -> list[dict[str, Any]]:
+    return await _request_database_api("GET", "/api/hospitals")
+
+
+@app.get("/api/hospitals")
+async def get_hospitals() -> list[dict[str, Any]]:
     return await _request_database_api("GET", "/api/hospitals")
 
 
@@ -202,3 +208,32 @@ async def get_clinic_availability(
         "slotMinutes": slotMinutes,
         "rooms": room_results,
     }
+
+
+@app.get("/api/hospitals/{hospital_id}/examination-types")
+async def get_hospital_examination_types(hospital_id: int, language: str = "cs") -> list[dict[str, Any]]:
+    return await _request_database_api("GET", f"/api/hospitals/{hospital_id}/examination-types?language={language}")
+
+
+@app.get("/api/reservations/slots/hospital/{hospital_id}")
+async def get_reservation_slots(
+    hospital_id: int,
+    from_: str | None = Query(default=None, alias="from"),
+    to: str | None = None,
+    status: str | None = None,
+) -> list[dict[str, Any]]:
+    query_parts: list[str] = []
+    if from_:
+        query_parts.append(f"from={from_}")
+    if to:
+        query_parts.append(f"to={to}")
+    if status:
+        query_parts.append(f"status={status}")
+
+    query_string = f"?{'&'.join(query_parts)}" if query_parts else ""
+    return await _request_database_api("GET", f"/api/reservations/slots/hospital/{hospital_id}{query_string}")
+
+
+@app.post("/api/reservations/slots/{slot_id}/block")
+async def block_reservation_slot(slot_id: int, payload: dict[str, Any]) -> Any:
+    return await _request_database_api("POST", f"/api/reservations/slots/{slot_id}/block", payload)
