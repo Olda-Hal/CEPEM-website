@@ -13,7 +13,12 @@ import { useI18n } from '../i18n/I18nProvider';
 function nextBusinessDate(daysFromNow: number): string {
   const date = new Date();
   date.setDate(date.getDate() + daysFromNow);
-  return date.toISOString().slice(0, 10);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 }
 
 function createLocalDateTime(dateValue: string, timeValue: string): Date {
@@ -34,11 +39,39 @@ function formatSlotDateTime(value: string): string {
   }).format(new Date(value));
 }
 
+function formatDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateKey(dateKey: string): Date {
+  return new Date(`${dateKey}T00:00:00`);
+}
+
+function startOfMonthKey(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  date.setDate(1);
+  return formatDateKey(date);
+}
+
+function addMonthsToKey(dateKey: string, amount: number): string {
+  const date = parseDateKey(dateKey);
+  date.setMonth(date.getMonth() + amount, 1);
+  return formatDateKey(date);
+}
+
+function toDateKey(value: string): string {
+  return formatDateKey(new Date(value));
+}
+
 export const Reservation: React.FC = () => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [examinationTypes, setExaminationTypes] = useState<ExaminationType[]>([]);
-  const [slots, setSlots] = useState<ReservationSlot[]>([]);
+  const [monthSlots, setMonthSlots] = useState<ReservationSlot[]>([]);
 
   const [loadingClinics, setLoadingClinics] = useState(true);
   const [loadingExaminationTypes, setLoadingExaminationTypes] = useState(false);
@@ -48,7 +81,8 @@ export const Reservation: React.FC = () => {
   const [success, setSuccess] = useState<string | null>(null);
 
   const [selectedClinicId, setSelectedClinicId] = useState<number | null>(null);
-  const [date, setDate] = useState(nextBusinessDate(3));
+  const [date, setDate] = useState(nextBusinessDate(0));
+  const [visibleMonth, setVisibleMonth] = useState(startOfMonthKey(nextBusinessDate(0)));
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [selectedExaminationTypeId, setSelectedExaminationTypeId] = useState<number | null>(null);
   const [firstName, setFirstName] = useState('');
@@ -127,9 +161,9 @@ export const Reservation: React.FC = () => {
   useEffect(() => {
     let mounted = true;
 
-    async function loadSlots() {
-      if (!selectedClinicId || !date) {
-        setSlots([]);
+    async function loadMonthSlots() {
+      if (!selectedClinicId || !visibleMonth) {
+        setMonthSlots([]);
         setSelectedSlotId(null);
         return;
       }
@@ -137,15 +171,14 @@ export const Reservation: React.FC = () => {
       try {
         setLoadingSlots(true);
         setError(null);
-        const from = createLocalDateTime(date, '00:00').toISOString();
-        const to = new Date(createLocalDateTime(date, '00:00'));
-        to.setDate(to.getDate() + 1);
+        const from = createLocalDateTime(visibleMonth, '00:00').toISOString();
+        const to = new Date(createLocalDateTime(visibleMonth, '00:00'));
+        to.setMonth(to.getMonth() + 1);
         const data = await websiteApi.getReservationSlots(selectedClinicId, from, to.toISOString(), 'AVAILABLE');
         if (!mounted) {
           return;
         }
-        setSlots(data);
-        setSelectedSlotId((current) => (data.some((slot) => slot.id === current) ? current : data[0]?.id ?? null));
+        setMonthSlots(data);
       } catch (err) {
         if (mounted) {
           setError(err instanceof Error ? err.message : t('reservation.loadSlotsError'));
@@ -157,21 +190,16 @@ export const Reservation: React.FC = () => {
       }
     }
 
-    loadSlots();
+    loadMonthSlots();
 
     return () => {
       mounted = false;
     };
-  }, [date, selectedClinicId, t]);
+  }, [selectedClinicId, t, visibleMonth]);
 
   const selectedClinic = useMemo(
     () => clinics.find((clinic) => clinic.id === selectedClinicId) ?? null,
     [clinics, selectedClinicId],
-  );
-
-  const selectedSlot = useMemo(
-    () => slots.find((slot) => slot.id === selectedSlotId) ?? null,
-    [selectedSlotId, slots],
   );
 
   const selectedExaminationType = useMemo(
@@ -180,13 +208,72 @@ export const Reservation: React.FC = () => {
   );
 
   const sortedSlots = useMemo(
-    () => [...slots].sort((left, right) => left.startDateTime.localeCompare(right.startDateTime)),
-    [slots],
+    () => [...monthSlots].sort((left, right) => left.startDateTime.localeCompare(right.startDateTime)),
+    [monthSlots],
   );
+
+  const slotDateLocale = language === 'cs' ? 'cs-CZ' : 'en-US';
+
+  const selectedDaySlots = useMemo(
+    () => sortedSlots.filter((slot) => toDateKey(slot.startDateTime) === date),
+    [date, sortedSlots],
+  );
+
+  const selectedSlot = useMemo(
+    () => selectedDaySlots.find((slot) => slot.id === selectedSlotId) ?? null,
+    [selectedDaySlots, selectedSlotId],
+  );
+
+  const monthSlotDays = useMemo(() => new Set(sortedSlots.map((slot) => toDateKey(slot.startDateTime))), [sortedSlots]);
+
+  const calendarLocale = language === 'cs' ? 'cs-CZ' : 'en-US';
+  const visibleMonthDate = useMemo(() => parseDateKey(visibleMonth), [visibleMonth]);
+  const visibleMonthLabel = useMemo(
+    () => new Intl.DateTimeFormat(calendarLocale, { month: 'long', year: 'numeric' }).format(visibleMonthDate),
+    [calendarLocale, visibleMonthDate],
+  );
+
+  const weekdayLabels = useMemo(() => {
+    const baseDate = new Date(Date.UTC(2024, 0, 1));
+    const formatter = new Intl.DateTimeFormat(calendarLocale, { weekday: 'short' });
+
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(baseDate);
+      date.setUTCDate(baseDate.getUTCDate() + index);
+      return formatter.format(date);
+    });
+  }, [calendarLocale]);
+
+  const calendarDays = useMemo(() => {
+    const year = visibleMonthDate.getFullYear();
+    const monthIndex = visibleMonthDate.getMonth();
+    const firstDayWeekday = (visibleMonthDate.getDay() + 6) % 7;
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const cells: Array<{ dateKey: string; day: number; isCurrentMonth: boolean } | null> = [];
+
+    for (let index = 0; index < firstDayWeekday; index += 1) {
+      cells.push(null);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateKey = formatDateKey(new Date(year, monthIndex, day));
+      cells.push({ dateKey, day, isCurrentMonth: true });
+    }
+
+    while (cells.length % 7 !== 0) {
+      cells.push(null);
+    }
+
+    return cells;
+  }, [visibleMonthDate]);
 
   const selectedSlotLabel = selectedSlot
     ? `${formatSlotDateTime(selectedSlot.startDateTime)} · ${formatSlotDateTime(selectedSlot.endDateTime).split(', ')[1] ?? formatSlotTime(selectedSlot.endDateTime)}`
     : t('reservation.unknown');
+
+  useEffect(() => {
+    setSelectedSlotId((current) => (selectedDaySlots.some((slot) => slot.id === current) ? current : selectedDaySlots[0]?.id ?? null));
+  }, [selectedDaySlots]);
 
   const handleReserveSlot = async () => {
     if (!selectedClinicId || !selectedSlotId) {
@@ -226,12 +313,11 @@ export const Reservation: React.FC = () => {
       setPhoneNumber('');
       setEmail('');
 
-      const from = createLocalDateTime(date, '00:00').toISOString();
-      const to = new Date(createLocalDateTime(date, '00:00'));
-      to.setDate(to.getDate() + 1);
+      const from = createLocalDateTime(visibleMonth, '00:00').toISOString();
+      const to = new Date(createLocalDateTime(visibleMonth, '00:00'));
+      to.setMonth(to.getMonth() + 1);
       const refreshed = await websiteApi.getReservationSlots(selectedClinicId, from, to.toISOString(), 'AVAILABLE');
-      setSlots(refreshed);
-      setSelectedSlotId(refreshed[0]?.id ?? null);
+      setMonthSlots(refreshed);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('reservation.bookingError'));
     } finally {
@@ -241,26 +327,13 @@ export const Reservation: React.FC = () => {
 
   return (
     <div className="pt-32 pb-20 px-6 max-w-7xl mx-auto">
-      <section className="mb-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-        <div className="lg:col-span-8">
+      <section className="mb-12">
+        <div className="max-w-4xl">
           <h1 className="text-5xl md:text-6xl font-extrabold text-slate-800 tracking-tight mb-4">
             {t('reservation.title')}
           </h1>
           <p className="text-slate-600 text-lg max-w-4xl">
             {t('reservation.description')}
-          </p>
-        </div>
-
-        <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-700 mb-2">{t('reservation.summary')}</p>
-          <p className="text-sm text-slate-700 flex items-center gap-2 mb-2">
-            <Hospital className="w-4 h-4 text-cyan-600" /> {selectedClinic?.name || t('reservation.unknown')}
-          </p>
-          <p className="text-sm text-slate-700 flex items-center gap-2 mb-2">
-            <CalendarIcon className="w-4 h-4 text-cyan-600" /> {date || t('reservation.unknown')}
-          </p>
-          <p className="text-sm text-slate-700 flex items-center gap-2">
-            <Clock3 className="w-4 h-4 text-cyan-600" /> {selectedSlotLabel}
           </p>
         </div>
       </section>
@@ -279,66 +352,92 @@ export const Reservation: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 gap-8">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="lg:col-span-8 space-y-8"
+          className="space-y-8"
         >
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-            <div className="xl:col-span-8 space-y-8 rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
-              <section className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                      <Clock3 className="w-5 h-5 text-cyan-600" /> {t('reservation.availableSlots')}
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1">{selectedClinic?.name || t('reservation.unknown')} · {date}</p>
+          <section className="space-y-4 rounded-3xl border border-slate-200 bg-slate-50 p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                  <Clock3 className="w-5 h-5 text-cyan-600" /> {t('reservation.availableSlots')}
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">{selectedClinic?.name || t('reservation.unknown')} · {new Intl.DateTimeFormat(calendarLocale, { dateStyle: 'full' }).format(parseDateKey(date))}</p>
+              </div>
+              <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-2 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMonth = addMonthsToKey(visibleMonth, -1);
+                    setVisibleMonth(nextMonth);
+                    setDate(nextMonth);
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100"
+                  aria-label={t('reservation.previousMonth')}
+                >
+                  {'<'}
+                </button>
+                <span className="min-w-36 px-2 text-center text-sm font-bold text-slate-700 capitalize">{visibleMonthLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMonth = addMonthsToKey(visibleMonth, 1);
+                    setVisibleMonth(nextMonth);
+                    setDate(nextMonth);
+                  }}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100"
+                  aria-label={t('reservation.nextMonth')}
+                >
+                  {'>'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-6 xl:h-[42rem] xl:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] xl:items-stretch">
+              <div className="flex min-h-0 h-full flex-col gap-4">
+                <label className="block rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 block mb-2">{t('reservation.clinic')}</span>
+                  <select
+                    value={selectedClinicId ?? ''}
+                    onChange={(e) => setSelectedClinicId(Number(e.target.value))}
+                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3"
+                    disabled={loadingClinics || clinics.length === 0}
+                  >
+                    {clinics.map((clinic) => (
+                      <option key={clinic.id} value={clinic.id}>
+                        {clinic.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex min-h-0 h-full flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+                  <div className="border-b border-slate-100 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                          <Clock3 className="w-5 h-5 text-cyan-600" /> {t('reservation.availableSlots')}
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-500">{selectedClinic?.name || t('reservation.unknown')} · {new Intl.DateTimeFormat(calendarLocale, { dateStyle: 'full' }).format(parseDateKey(date))}</p>
+                      </div>
+                      <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
+                        {t('reservation.calendarDotLegend')}
+                      </span>
+                    </div>
                   </div>
-                  <span className="rounded-full border border-cyan-100 bg-cyan-50 px-3 py-1 text-sm font-bold text-cyan-800">
-                    {sortedSlots.length} {sortedSlots.length === 1 ? 'termín' : 'termínů'}
-                  </span>
-                </div>
 
-                <div className="rounded-3xl border border-slate-200 bg-white shadow-sm">
-                  <div className="flex flex-col gap-4 border-b border-slate-100 p-4 sm:flex-row sm:items-end sm:justify-between">
-                    <label className="block flex-1">
-                      <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 block mb-2">{t('reservation.clinic')}</span>
-                      <select
-                        value={selectedClinicId ?? ''}
-                        onChange={(e) => setSelectedClinicId(Number(e.target.value))}
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3"
-                        disabled={loadingClinics || clinics.length === 0}
-                      >
-                        {clinics.map((clinic) => (
-                          <option key={clinic.id} value={clinic.id}>
-                            {clinic.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="block sm:w-56">
-                      <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 block mb-2">{t('reservation.date')}</span>
-                      <input
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        type="date"
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="max-h-[28rem] overflow-y-auto p-4">
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4">
                     {loadingSlots && (
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-600">
                         {t('reservation.loadingSlots')}
                       </div>
                     )}
 
-                    {!loadingSlots && sortedSlots.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pr-1">
-                        {sortedSlots.map((slot) => {
+                    {!loadingSlots && selectedDaySlots.length > 0 && (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-2 pr-1">
+                        {selectedDaySlots.map((slot) => {
                           const active = slot.id === selectedSlotId;
 
                           return (
@@ -346,39 +445,112 @@ export const Reservation: React.FC = () => {
                               key={slot.id}
                               type="button"
                               onClick={() => setSelectedSlotId(slot.id)}
-                              className={`rounded-2xl border px-4 py-4 text-left transition-all min-h-[104px] ${active
+                              className={`rounded-2xl border px-3 py-3 text-left transition-all min-h-[78px] ${active
                                 ? 'border-cyan-500 bg-cyan-50 shadow-sm ring-1 ring-cyan-200'
                                 : 'border-slate-200 bg-white hover:border-cyan-200 hover:bg-cyan-50/40'
                                 }`}
                             >
-                              <div className="flex items-start justify-between gap-3 mb-2">
+                              <div className="mb-1.5 flex items-start justify-between gap-2">
                                 <div>
-                                  <span className="block text-xl font-black text-slate-900 leading-none">{formatSlotTime(slot.startDateTime)}</span>
-                                  <span className="mt-1 block text-xs font-medium uppercase tracking-[0.18em] text-slate-500">
-                                    {new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(slot.startDateTime))}
+                                  <span className="block text-lg font-black leading-none text-slate-900">{formatSlotTime(slot.startDateTime)}</span>
+                                  <span className="mt-1 block whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">
+                                    {new Intl.DateTimeFormat(slotDateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(slot.startDateTime))}
                                   </span>
                                 </div>
-                                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600">
-                                  {slot.status}
+                                <span
+                                  className="mt-1 inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500"
+                                  aria-label={slot.status}
+                                  title={slot.status}
+                                >
+                                  <span className="sr-only">{slot.status}</span>
                                 </span>
                               </div>
-                              {slot.publicNote && <p className="text-sm text-slate-500 line-clamp-2">{slot.publicNote}</p>}
+                              {slot.publicNote && <p className="text-xs text-slate-500 line-clamp-2">{slot.publicNote}</p>}
                             </button>
                           );
                         })}
                       </div>
                     )}
 
-                    {!loadingSlots && sortedSlots.length === 0 && (
+                    {!loadingSlots && selectedDaySlots.length === 0 && (
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-600">
                         {t('reservation.noSlots')}
                       </div>
                     )}
                   </div>
                 </div>
-              </section>
+              </div>
 
-              <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex min-h-0 h-full flex-col gap-4">
+                <div className="rounded-3xl bg-cyan-50 border border-cyan-100 p-4 text-sm text-slate-700 shadow-sm">
+                  <p className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                    <PhoneCall className="w-4 h-4 text-cyan-700" /> {t('reservation.contactTitle')}
+                  </p>
+                  <p>
+                    {t('reservation.contactPrefix')}{' '}
+                    {selectedClinic?.phoneNumber ? (
+                      selectedClinic.phoneNumber
+                    ) : (
+                      <span className="font-extrabold text-red-700">{t('reservation.contactUnavailable')}</span>
+                    )}
+                    {t('reservation.contactSuffix')}
+                  </p>
+                </div>
+
+                <div className="flex min-h-0 h-full flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">{t('reservation.calendarTitle')}</p>
+                    <p className="mt-1 text-xs text-slate-500">{t('reservation.calendarLegend')}</p>
+                  </div>
+                  <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">
+                    {t('reservation.calendarDotLegend')}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-7 gap-1 text-[8px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  {weekdayLabels.map((label) => (
+                    <div key={label} className="text-center">
+                      {label}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-2 grid grid-cols-7 gap-1">
+                  {calendarDays.map((cell, index) => {
+                    if (!cell) {
+                      return <div key={`empty-${index}`} className="aspect-square" />;
+                    }
+
+                    const isSelected = cell.dateKey === date;
+                    const hasFreeSlot = monthSlotDays.has(cell.dateKey);
+
+                    return (
+                      <button
+                        key={cell.dateKey}
+                        type="button"
+                        onClick={() => setDate(cell.dateKey)}
+                        className={`group aspect-square rounded-lg border p-1 text-left transition-all ${isSelected
+                          ? 'border-cyan-500 bg-cyan-50 shadow-sm ring-1 ring-cyan-200'
+                          : 'border-slate-200 bg-slate-50 hover:border-cyan-200 hover:bg-cyan-50/50'
+                          }`}
+                      >
+                        <div className="flex h-full flex-col justify-between">
+                          <span className={`text-[11px] font-bold leading-none ${isSelected ? 'text-cyan-800' : 'text-slate-700'}`}>{cell.day}</span>
+                          <span className="flex justify-start">
+                            {hasFreeSlot ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_0_2px_rgba(16,185,129,0.12)]" /> : <span className="h-1.5 w-1.5 rounded-full bg-transparent" />}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 className="text-2xl font-bold text-slate-800 mb-4 flex items-center gap-2">
                   <UserRound className="w-5 h-5 text-cyan-600" /> {t('reservation.bookingForm')}
                 </h2>
@@ -427,34 +599,7 @@ export const Reservation: React.FC = () => {
                   <p className="text-sm text-slate-500">{t('reservation.blockedStatusInfo')}</p>
                 </div>
               </section>
-            </div>
 
-            <aside className="xl:col-span-4 space-y-6 xl:sticky xl:top-32 self-start">
-              <div className="rounded-3xl bg-white border border-slate-100 p-6 shadow-sm">
-                <h3 className="text-xl font-black text-slate-800 mb-4">{t('reservation.summary')}</h3>
-                <div className="space-y-4 text-sm text-slate-700">
-                  <p className="flex items-center gap-2"><Hospital className="w-4 h-4 text-cyan-600" /> {selectedClinic?.name || t('reservation.unknown')}</p>
-                  <p className="flex items-center gap-2"><CalendarIcon className="w-4 h-4 text-cyan-600" /> {date || t('reservation.unknown')}</p>
-                  <p className="flex items-center gap-2"><Clock3 className="w-4 h-4 text-cyan-600" /> {selectedSlotLabel}</p>
-                  <p className="flex items-center gap-2"><UserRound className="w-4 h-4 text-cyan-600" /> {selectedExaminationType?.name || t('reservation.unknown')}</p>
-                  <p className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-cyan-600" /> {selectedSlotId ? t('reservation.slotSelected') : t('reservation.slotNotSelected')}</p>
-                </div>
-              </div>
-
-              <div className="rounded-3xl bg-cyan-50 border border-cyan-100 p-6 text-sm text-slate-700">
-                <p className="font-bold text-slate-800 mb-2 flex items-center gap-2"><PhoneCall className="w-4 h-4 text-cyan-700" /> {t('reservation.contactTitle')}</p>
-                <p>
-                  {t('reservation.contactPrefix')}{' '}
-                  {selectedClinic?.phoneNumber ? (
-                    selectedClinic.phoneNumber
-                  ) : (
-                    <span className="font-extrabold text-red-700">{t('reservation.contactUnavailable')}</span>
-                  )}
-                  {t('reservation.contactSuffix')}
-                </p>
-              </div>
-            </aside>
-          </div>
         </motion.div>
       </div>
     </div>

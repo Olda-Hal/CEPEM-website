@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { cn } from '@/src/lib/utils';
 
 export const Products: React.FC = () => {
-  const { t, tList } = useI18n();
+  const { t, tList, language } = useI18n();
 
   return (
     <div className="pt-32 pb-20 px-6 max-w-7xl mx-auto">
@@ -30,14 +30,14 @@ export const Products: React.FC = () => {
       </section>
 
       {/* Services and Devices Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-24">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8 mb-24">
         <ProductCard 
           image="https://lh3.googleusercontent.com/aida-public/AB6AXuC63_L78O68pP2H6W0-9_Z7Yh_L_9O6FHh3Cj3RCqYEAiZtPbiD8qIdZI1_5vq0ne0wbLv29Zp30JOI6-sOtCgHHjVQp7Ge2Et-5Qgz16zYL-FlZvTEXX1ZaCdWjIyWPSHaEyyG6V9jNZZHaX2mowdjduGmdpUwp7QmnLbVLdjy8yimrD01XmZBIM5Ki_aTza1CuvpUlg3ogtT_1h740TuDpAdeKUzo-q4vaacRpI5-5065lDaxRk05LRstD7N99-gVrUEdXQ5_OW7f0NuhlFOPuSnw"
           title="ANESA"
           category={t('products.products.p1.category')}
           description={t('products.products.p1.description')}
           features={tList('products.products.p1.features')}
-          detailsLabel={t('products.products.details')}
+          price="2500,-"
         />
         <ProductCard 
           image="https://lh3.googleusercontent.com/aida-public/AB6AXuBjqLkrawLSq4-3cmdoQzSyAfvmiotLgCUG5HOWxAyZVv26P36N5BMedXLK54A4r8qW-k71pdPlorHoALhu0_hBS1TM8zCmHjAxBm0iaTtIQWNaqViyNrYblfnYX64SuvQKUh0rV2L3vcX7mvyKZY1Y-BPH8LgY_dsUTlCOzUZJNWi_wbLQ8ImFWRcjRLPuFFWw8uNqP1PWwRzDTZfKTO5Fa0ouwhl3QHzPIC14z7CJxZ1ZUfhiSgS4SPfjtlJJSErGZIVrK-rNNYQ"
@@ -45,7 +45,7 @@ export const Products: React.FC = () => {
           category={t('products.products.p2.category')}
           description={t('products.products.p2.description')}
           features={tList('products.products.p2.features')}
-          detailsLabel={t('products.products.details')}
+          price="1600,-"
           accent="teal"
         />
         <ProductCard 
@@ -54,7 +54,25 @@ export const Products: React.FC = () => {
           category={t('products.products.p3.category')}
           description={t('products.products.p3.description')}
           features={tList('products.products.p3.features')}
-          detailsLabel={t('products.products.details')}
+          price="1400,-"
+        />
+        <ProductCard 
+          image="https://lh3.googleusercontent.com/aida-public/AB6AXuBjqLkrawLSq4-3cmdoQzSyAfvmiotLgCUG5HOWxAyZVv26P36N5BMedXLK54A4r8qW-k71pdPlorHoALhu0_hBS1TM8zCmHjAxBm0iaTtIQWNaqViyNrYblfnYX64SuvQKUh0rV2L3vcX7mvyKZY1Y-BPH8LgY_dsUTlCOzUZJNWi_wbLQ8ImFWRcjRLPuFFWw8uNqP1PWwRzDTZfKTO5Fa0ouwhl3QHzPIC14z7CJxZ1ZUfhiSgS4SPfjtlJJSErGZIVrK-rNNYQ"
+          title={language === 'cs' ? 'KARDIO' : 'CARDIO'}
+          category={t('products.servicesBadge')}
+          description={language === 'cs' ? 'Komplexní kardiologická podpora pro cílené sledování a konzultaci stavu.' : 'Comprehensive cardiology support for targeted monitoring and consultation.'}
+          features={language === 'cs' ? ['Cena včetně konzultace', 'Vhodné pro průběžné sledování'] : ['Consultation included', 'Suitable for ongoing monitoring']}
+          price="1400,-"
+          accent="teal"
+        />
+        <ProductCard 
+          image="https://lh3.googleusercontent.com/aida-public/AB6AXuBjqLkrawLSq4-3cmdoQzSyAfvmiotLgCUG5HOWxAyZVv26P36N5BMedXLK54A4r8qW-k71pdPlorHoALhu0_hBS1TM8zCmHjAxBm0iaTtIQWNaqViyNrYblfnYX64SuvQKUh0rV2L3vcX7mvyKZY1Y-BPH8LgY_dsUTlCOzUZJNWi_wbLQ8ImFWRcjRLPuFFWw8uNqP1PWwRzDTZfKTO5Fa0ouwhl3QHzPIC14z7CJxZ1ZUfhiSgS4SPfjtlJJSErGZIVrK-rNNYQ"
+          title={language === 'cs' ? 'KONZULTACE 30 MIN' : '30 MIN CONSULTATION'}
+          category={t('products.servicesBadge')}
+          description={language === 'cs' ? 'Rychlá odborná konzultace výsledků, doporučení a dalšího postupu.' : 'Short expert consultation for results, recommendations, and next steps.'}
+          features={language === 'cs' ? ['Cena za 30 minut', 'Odborné doporučení v ceně'] : ['30-minute session', 'Expert recommendation included']}
+          price="500,-"
+          accent="teal"
         />
       </section>
 
@@ -74,7 +92,6 @@ export const Products: React.FC = () => {
             category={t('products.supplementsBadge')}
             description={t('products.supplements.s1Desc')}
             features={tList('products.supplements.s1Features')}
-            detailsLabel={t('products.products.details')}
             accent="teal"
           />
           <ProductCard
@@ -83,7 +100,6 @@ export const Products: React.FC = () => {
             category={t('products.supplementsBadge')}
             description={t('products.supplements.s2Desc')}
             features={tList('products.supplements.s2Features')}
-            detailsLabel={t('products.products.details')}
             accent="teal"
           />
           <ProductCard
@@ -92,7 +108,6 @@ export const Products: React.FC = () => {
             category={t('products.supplementsBadge')}
             description={t('products.supplements.s3Desc')}
             features={tList('products.supplements.s3Features')}
-            detailsLabel={t('products.products.details')}
             accent="teal"
           />
         </div>
@@ -180,7 +195,7 @@ export const Products: React.FC = () => {
   );
 };
 
-const ProductCard: React.FC<{ image: string; title: string; category: string; description: string; features: string[]; detailsLabel: string; accent?: 'cyan' | 'teal' }> = ({ image, title, category, description, features, detailsLabel, accent = 'cyan' }) => (
+const ProductCard: React.FC<{ image: string; title: string; category: string; description: string; features: string[]; price?: string; accent?: 'cyan' | 'teal' }> = ({ image, title, category, description, features, price, accent = 'cyan' }) => (
   <motion.div 
     whileHover={{ y: -10 }}
     className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col"
@@ -198,7 +213,10 @@ const ProductCard: React.FC<{ image: string; title: string; category: string; de
     </div>
     <div className="p-8 flex-1 flex flex-col">
       <h3 className="text-2xl font-bold text-slate-900 mb-4">{title}</h3>
-      <p className="text-slate-600 text-sm leading-relaxed mb-8 flex-1">{description}</p>
+      <p className="text-slate-600 text-sm leading-relaxed mb-8 flex-1">
+        {price ? <span className="inline-block font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-md mr-2">{price}</span> : null}
+        {description}
+      </p>
       <div className="space-y-3 mb-8">
         {features.map((f, i) => (
           <div key={i} className="flex items-center gap-3 text-xs font-bold text-slate-500 uppercase tracking-tight">
@@ -206,7 +224,6 @@ const ProductCard: React.FC<{ image: string; title: string; category: string; de
           </div>
         ))}
       </div>
-      <Button variant="outline" className="w-full">{detailsLabel}</Button>
     </div>
   </motion.div>
 );
