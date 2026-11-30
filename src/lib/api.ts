@@ -122,7 +122,15 @@ export const websiteApi = {
       `/api/hospitals/${hospitalId}/slots/${slotId}/book?language=${language}`,
       {
         method: 'POST',
-        body: JSON.stringify(request),
+        // The public booking endpoint takes the contact fields flat; a new
+        // person is stored on the slot and only created after confirmation.
+        body: JSON.stringify({
+          examinationTypeId: request.examinationTypeId,
+          firstName: request.newPerson.firstName,
+          lastName: request.newPerson.lastName,
+          email: request.newPerson.email,
+          phoneNumber: request.newPerson.phoneNumber,
+        }),
       },
     ),
 };
