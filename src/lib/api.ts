@@ -20,11 +20,6 @@ export type Service = {
   name: string;
 };
 
-export type Doctor = {
-  id: number;
-  fullName: string;
-};
-
 export type ExaminationType = {
   id: number;
   name: string;
@@ -64,20 +59,6 @@ export type BookingResult = {
   examinationTypeName?: string | null;
 };
 
-export type Room = {
-  id: number;
-  name: string;
-  description?: string | null;
-  doctors: Doctor[];
-};
-
-export type BookingOptions = {
-  clinicId: number;
-  services: Service[];
-  rooms: Room[];
-};
-
-
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001').replace(/\/$/, '');
 
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -102,8 +83,6 @@ export const websiteApi = {
   getHospitals: () => apiRequest<Clinic[]>('/api/hospitals'),
   getClinicServices: (clinicId: number, language = 'cs') =>
     apiRequest<Service[]>(`/api/clinics/${clinicId}/services?language=${language}`),
-  getClinicBookingOptions: (clinicId: number, language = 'cs') =>
-    apiRequest<BookingOptions>(`/api/clinics/${clinicId}/booking-options?language=${language}`),
   getHospitalExaminationTypes: (hospitalId: number, language = 'cs') =>
     apiRequest<ExaminationType[]>(
       `/api/hospitals/${hospitalId}/examination-types?language=${language}`,

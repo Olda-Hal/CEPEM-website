@@ -22,8 +22,9 @@ Main variables:
 - `CORS_ALLOW_CREDENTIALS` - whether credentials are allowed in CORS.
 - `VITE_API_BASE_URL` - backend URL baked into the frontend bundle (build time).
 - `DATABASE_API_BASE_URL` - CEPEM DatabaseAPI base URL used by this backend.
-- `DATABASE_API_SERVICE_KEY` - must equal CEPEM's `SERVICE_AUTH_KEY`; sent as
-  `X-Service-Key`. This value stays in the backend container only.
+- `DATABASE_API_SERVICE_KEY` - must equal CEPEM's `PUBLIC_SERVICE_KEY` (the
+  scoped key that may only call `/api/public/*`); sent as `X-Service-Key`.
+  This value stays in the backend container only.
 - `CEPEM_NETWORK` - name of the shared Docker network (default `cepem_network`).
 
 If needed, start from `.env.example` values and adjust them in `.env`.
@@ -40,7 +41,7 @@ routes still require the shared service key, so the FastAPI backend must send
    `cepem_network` is now an external network and `database-api` listens on it
    as `http://database-api:5001`.
 2. Set `DATABASE_API_SERVICE_KEY` in this project's `.env` to CEPEM's
-   `SERVICE_AUTH_KEY` value.
+   `PUBLIC_SERVICE_KEY` value (not the gateway's `SERVICE_AUTH_KEY`).
 3. Run `docker compose up --build` here. The backend joins `cepem_network`, so
    `DATABASE_API_BASE_URL=http://database-api:5001` works without host ports.
 

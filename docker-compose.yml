@@ -32,9 +32,9 @@ services:
       - PYTHONUNBUFFERED=1
       - APP_HOST=${APP_HOST:-http://localhost}
       - DATABASE_API_BASE_URL=${DATABASE_API_BASE_URL:-http://database-api:5001}
-      # Must equal SERVICE_AUTH_KEY from the CEPEM deployment. Never expose
-      # this value to the browser (it lives only in this backend container).
-      - DATABASE_API_SERVICE_KEY=${DATABASE_API_SERVICE_KEY:?set DATABASE_API_SERVICE_KEY to the CEPEM SERVICE_AUTH_KEY}
+      # Must equal CEPEM's PUBLIC_SERVICE_KEY (scoped to /api/public/*).
+      # Never expose this value to the browser (backend container only).
+      - DATABASE_API_SERVICE_KEY=${DATABASE_API_SERVICE_KEY:?set DATABASE_API_SERVICE_KEY to the CEPEM PUBLIC_SERVICE_KEY}
       - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:-http://localhost:3011,http://127.0.0.1:3011}
       - CORS_ALLOW_METHODS=${CORS_ALLOW_METHODS:-*}
       - CORS_ALLOW_HEADERS=${CORS_ALLOW_HEADERS:-*}

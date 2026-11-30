@@ -129,35 +129,6 @@ async def get_clinic_services(clinic_id: int, language: str = "cs") -> list[dict
     )
 
 
-@app.get("/api/clinics/{clinic_id}/booking-options")
-async def get_clinic_booking_options(clinic_id: int, language: str = "cs") -> dict[str, Any]:
-    services = await _request_database_api(
-        "GET",
-        f"/api/public/hospitals/{clinic_id}/examination-types?language={language}",
-    )
-    rooms = await _request_database_api("GET", f"/api/examinationrooms/{clinic_id}")
-
-    room_results: list[dict[str, Any]] = []
-    for room in rooms:
-        doctors = await _request_database_api(
-            "GET", f"/api/doctorexaminationrooms/room/{room['id']}/doctors"
-        )
-        room_results.append(
-            {
-                "id": room["id"],
-                "name": room.get("name") or f"Room {room['id']}",
-                "description": room.get("description"),
-                "doctors": doctors,
-            }
-        )
-
-    return {
-        "clinicId": clinic_id,
-        "services": services,
-        "rooms": room_results,
-    }
-
-
 @app.get("/api/hospitals/{hospital_id}/examination-types")
 async def get_hospital_examination_types(
     hospital_id: int, language: str = "cs"
