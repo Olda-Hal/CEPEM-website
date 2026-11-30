@@ -92,6 +92,8 @@ const cs = {
     nextMonth: 'Další měsíc',
     bookingForm: 'Rezervační formulář',
     selectExaminationType: 'Typ služby',
+    restrictedTypesHint: 'Tento termín nabízí jen omezený výběr služeb.',
+    slotTaken: 'Tento termín byl právě obsazen. Vyberte prosím jiný.',
     selectSlotFirst: 'Nejprve vyberte volný termín.',
     selectExaminationTypeFirst: 'Nejprve vyberte typ služby.',
     fillBookingForm: 'Vyplňte jméno, příjmení, telefonní číslo i email.',

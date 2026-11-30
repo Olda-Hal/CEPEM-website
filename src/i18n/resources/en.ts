@@ -92,6 +92,8 @@ const en = {
     nextMonth: 'Next month',
     bookingForm: 'Reservation form',
     selectExaminationType: 'Service type',
+    restrictedTypesHint: 'This slot offers only a limited selection of services.',
+    slotTaken: 'This slot was just taken. Please choose another one.',
     selectSlotFirst: 'Select a free timeslot first.',
     selectExaminationTypeFirst: 'Select a service type first.',
     fillBookingForm: 'Fill in first name, last name, phone number, and email.',

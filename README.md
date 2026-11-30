@@ -20,8 +20,38 @@ Main variables:
 - `CORS_ALLOW_METHODS` - allowed CORS methods.
 - `CORS_ALLOW_HEADERS` - allowed CORS headers.
 - `CORS_ALLOW_CREDENTIALS` - whether credentials are allowed in CORS.
+- `VITE_API_BASE_URL` - backend URL baked into the frontend bundle (build time).
+- `DATABASE_API_BASE_URL` - CEPEM DatabaseAPI base URL used by this backend.
+- `DATABASE_API_SERVICE_KEY` - must equal CEPEM's `SERVICE_AUTH_KEY`; sent as
+  `X-Service-Key`. This value stays in the backend container only.
+- `CEPEM_NETWORK` - name of the shared Docker network (default `cepem_network`).
 
 If needed, start from `.env.example` values and adjust them in `.env`.
+
+## Connecting to CEPEM DatabaseAPI
+
+The public website talks only to DatabaseAPI's `/api/public/*` routes. Those
+routes still require the shared service key, so the FastAPI backend must send
+`DATABASE_API_SERVICE_KEY`; the browser never sees it.
+
+### Docker next to CEPEM
+
+1. Start CEPEM first (`docker compose up -d` in the CEPEM repository). Its
+   `cepem_network` is now an external network and `database-api` listens on it
+   as `http://database-api:5001`.
+2. Set `DATABASE_API_SERVICE_KEY` in this project's `.env` to CEPEM's
+   `SERVICE_AUTH_KEY` value.
+3. Run `docker compose up --build` here. The backend joins `cepem_network`, so
+   `DATABASE_API_BASE_URL=http://database-api:5001` works without host ports.
+
+CEPEM publishes DatabaseAPI only on `127.0.0.1:5001`, so
+`host.docker.internal:5001` does **not** work from a bridged container.
+
+### FastAPI on the host
+
+Set `DATABASE_API_BASE_URL=http://localhost:5001` and export the same
+`DATABASE_API_SERVICE_KEY`, then run `uvicorn app.main:app --reload`.
+
 
 ## Run Locally Without Docker
 

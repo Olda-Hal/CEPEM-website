@@ -134,7 +134,7 @@ export const Reservation: React.FC = () => {
       try {
         setLoadingExaminationTypes(true);
         setError(null);
-        const data = await websiteApi.getHospitalExaminationTypes(selectedClinicId, 'cs');
+        const data = await websiteApi.getHospitalExaminationTypes(selectedClinicId, language);
         if (!mounted) {
           return;
         }
@@ -156,7 +156,7 @@ export const Reservation: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [selectedClinicId, t]);
+  }, [selectedClinicId, t, language]);
 
   useEffect(() => {
     let mounted = true;
@@ -174,7 +174,12 @@ export const Reservation: React.FC = () => {
         const from = createLocalDateTime(visibleMonth, '00:00').toISOString();
         const to = new Date(createLocalDateTime(visibleMonth, '00:00'));
         to.setMonth(to.getMonth() + 1);
-        const data = await websiteApi.getReservationSlots(selectedClinicId, from, to.toISOString(), 'AVAILABLE');
+        const data = await websiteApi.getReservationSlots(
+          selectedClinicId,
+          from,
+          to.toISOString(),
+          language,
+        );
         if (!mounted) {
           return;
         }
@@ -195,7 +200,7 @@ export const Reservation: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [selectedClinicId, t, visibleMonth]);
+  }, [selectedClinicId, t, visibleMonth, language]);
 
   const selectedClinic = useMemo(
     () => clinics.find((clinic) => clinic.id === selectedClinicId) ?? null,
@@ -223,6 +228,31 @@ export const Reservation: React.FC = () => {
     () => selectedDaySlots.find((slot) => slot.id === selectedSlotId) ?? null,
     [selectedDaySlots, selectedSlotId],
   );
+
+  // Slots can offer a subset of the centre's examinations. The API already
+  // fills unrestricted slots with the centre's list, so this is both cases.
+  const selectableExaminationTypes = useMemo(() => {
+    const allowed = selectedSlot?.allowedExaminationTypes ?? [];
+    return allowed.length > 0 ? allowed : examinationTypes;
+  }, [selectedSlot, examinationTypes]);
+
+  const slotRestrictsTypes =
+    !!selectedSlot &&
+    !selectedSlot.allowsAnyExaminationType &&
+    (selectedSlot.allowedExaminationTypes?.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (selectableExaminationTypes.length === 0) {
+      setSelectedExaminationTypeId(null);
+      return;
+    }
+
+    setSelectedExaminationTypeId((current) =>
+      current && selectableExaminationTypes.some((type) => type.id === current)
+        ? current
+        : selectableExaminationTypes[0].id,
+    );
+  }, [selectableExaminationTypes]);
 
   const monthSlotDays = useMemo(() => new Set(sortedSlots.map((slot) => toDateKey(slot.startDateTime))), [sortedSlots]);
 
@@ -305,7 +335,7 @@ export const Reservation: React.FC = () => {
       setBooking(true);
       setError(null);
       setSuccess(null);
-      await websiteApi.blockReservationSlot(selectedSlotId, request);
+      await websiteApi.blockReservationSlot(selectedClinicId, selectedSlotId, request, language);
       setSuccess(t('reservation.bookingSuccess'));
       setSelectedSlotId(null);
       setFirstName('');
@@ -316,10 +346,36 @@ export const Reservation: React.FC = () => {
       const from = createLocalDateTime(visibleMonth, '00:00').toISOString();
       const to = new Date(createLocalDateTime(visibleMonth, '00:00'));
       to.setMonth(to.getMonth() + 1);
-      const refreshed = await websiteApi.getReservationSlots(selectedClinicId, from, to.toISOString(), 'AVAILABLE');
+      const refreshed = await websiteApi.getReservationSlots(
+        selectedClinicId,
+        from,
+        to.toISOString(),
+        language,
+      );
       setMonthSlots(refreshed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('reservation.bookingError'));
+      const message = err instanceof Error ? err.message : '';
+      setError(
+        message.includes('slot_unavailable')
+          ? t('reservation.slotTaken')
+          : message || t('reservation.bookingError'),
+      );
+
+      // The slot may have just been taken; refresh the calendar either way.
+      try {
+        const from = createLocalDateTime(visibleMonth, '00:00').toISOString();
+        const to = new Date(createLocalDateTime(visibleMonth, '00:00'));
+        to.setMonth(to.getMonth() + 1);
+        const refreshed = await websiteApi.getReservationSlots(
+          selectedClinicId,
+          from,
+          to.toISOString(),
+          language,
+        );
+        setMonthSlots(refreshed);
+      } catch {
+        // Keep the original booking error visible.
+      }
     } finally {
       setBooking(false);
     }
@@ -466,6 +522,11 @@ export const Reservation: React.FC = () => {
                                 </span>
                               </div>
                               {slot.publicNote && <p className="text-xs text-slate-500 line-clamp-2">{slot.publicNote}</p>}
+                              {!slot.allowsAnyExaminationType && slot.allowedExaminationTypes.length > 0 && (
+                                <p className="mt-1 text-[11px] font-medium text-cyan-700">
+                                  {slot.allowedExaminationTypes.map((type) => type.name).join(', ')}
+                                </p>
+                              )}
                             </button>
                           );
                         })}
@@ -561,12 +622,17 @@ export const Reservation: React.FC = () => {
                   disabled={loadingExaminationTypes || examinationTypes.length === 0}
                 >
                   <option value="">{t('reservation.selectExaminationType')}</option>
-                  {examinationTypes.map((type) => (
+                  {selectableExaminationTypes.map((type) => (
                     <option key={type.id} value={type.id}>
                       {type.name}
                     </option>
                   ))}
                 </select>
+                {slotRestrictsTypes && (
+                  <p className="mb-4 text-sm text-slate-500">
+                    {t('reservation.restrictedTypesHint')}
+                  </p>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label>

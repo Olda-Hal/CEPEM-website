@@ -3,14 +3,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Baked into the Vite bundle at build time.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8001}
     container_name: cepem-frontend
     ports:
-      - "${FRONTEND_PORT:-3001}:4173"
+      - "${FRONTEND_PORT:-3011}:4173"
     depends_on:
       - backend
     environment:
       - NODE_ENV=production
-      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8001}
 
   backend:
     build:
@@ -21,11 +23,25 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "${BACKEND_PORT:-8001}:8000"
+    networks:
+      - default
+      # Shared with the CEPEM compose stack, so the backend can reach
+      # database-api by service name instead of through a host port.
+      - cepem_shared
     environment:
       - PYTHONUNBUFFERED=1
       - APP_HOST=${APP_HOST:-http://localhost}
-      - DATABASE_API_BASE_URL=${DATABASE_API_BASE_URL:-http://host.docker.internal:5001}
-      - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
+      - DATABASE_API_BASE_URL=${DATABASE_API_BASE_URL:-http://database-api:5001}
+      # Must equal SERVICE_AUTH_KEY from the CEPEM deployment. Never expose
+      # this value to the browser (it lives only in this backend container).
+      - DATABASE_API_SERVICE_KEY=${DATABASE_API_SERVICE_KEY:?set DATABASE_API_SERVICE_KEY to the CEPEM SERVICE_AUTH_KEY}
+      - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:-http://localhost:3011,http://127.0.0.1:3011}
       - CORS_ALLOW_METHODS=${CORS_ALLOW_METHODS:-*}
       - CORS_ALLOW_HEADERS=${CORS_ALLOW_HEADERS:-*}
       - CORS_ALLOW_CREDENTIALS=${CORS_ALLOW_CREDENTIALS:-true}
+
+networks:
+  cepem_shared:
+    external: true
+    # CEPEM's docker-compose.yml pins this name with `name: cepem_network`.
+    name: ${CEPEM_NETWORK:-cepem_network}
