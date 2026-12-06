@@ -35,7 +35,8 @@ const cs = {
     featuredProductsDescription:
       'Diagnostika, terapeutické postupy a navazující odborné konzultace v jednom uceleném modelu péče.',
     reservationTitle: 'Rezervace',
-    reservationDescription: 'Objednání probíhá telefonicky, termíny jsou i v kalendáři výjezdů.',
+    reservationDescription:
+      'Objednání probíhá telefonicky, termíny jsou i v kalendáři výjezdů. Pacienti mladší 18 let musí na vyšetření dorazit v doprovodu rodiče nebo zákonného zástupce.',
     recordsTitle: 'Konzultace výsledků',
     recordsDescription: 'Po měření následuje odborný rozbor a doporučení dalšího postupu.',
     expertiseBadge: 'Poskytované služby',
@@ -82,6 +83,9 @@ const cs = {
     loadClinicsError: 'Nepodařilo se načíst kliniky.',
     loadExaminationTypesError: 'Nepodařilo se načíst typy vyšetření.',
     loadSlotsError: 'Nepodařilo se načíst volné termíny.',
+    minorWarningTitle: 'Upozornění pro pacienty mladší 18 let',
+    minorWarning:
+      'Pacienti mladší 18 let musí na vyšetření dorazit v doprovodu rodiče nebo zákonného zástupce. Bez doprovodu nebude vyšetření možné provést.',
     clinic: 'Centrum',
     availableSlots: 'Volné termíny',
     date: 'Datum',

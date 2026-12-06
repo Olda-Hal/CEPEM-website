@@ -35,7 +35,8 @@ const en = {
     featuredProductsDescription:
       'Diagnostics, therapeutic procedures, and expert consultation delivered in one integrated care model.',
     reservationTitle: 'Reservation',
-    reservationDescription: 'Appointments are handled by phone, with selected slots managed through trip calendars.',
+    reservationDescription:
+      'Appointments are handled by phone, with selected slots managed through trip calendars. Patients under 18 must arrive for the examination accompanied by a parent or legal guardian.',
     recordsTitle: 'Result consultation',
     recordsDescription: 'Each measurement is followed by an expert review and recommendations.',
     expertiseBadge: 'Provided services',
@@ -82,6 +83,9 @@ const en = {
     loadClinicsError: 'Failed to load clinics.',
     loadExaminationTypesError: 'Failed to load examination types.',
     loadSlotsError: 'Failed to load available timeslots.',
+    minorWarningTitle: 'Notice for patients under 18',
+    minorWarning:
+      'Patients under 18 must arrive for the examination accompanied by a parent or legal guardian. The examination cannot be performed without an accompanying adult.',
     clinic: 'Center',
     availableSlots: 'Available timeslots',
     date: 'Date',

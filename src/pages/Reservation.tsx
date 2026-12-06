@@ -394,6 +394,14 @@ export const Reservation: React.FC = () => {
         </div>
       </section>
 
+      <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900 flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
+        <div>
+          <p className="font-bold">{t('reservation.minorWarningTitle')}</p>
+          <p className="mt-1">{t('reservation.minorWarning')}</p>
+        </div>
+      </div>
+
       {error && (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 mt-0.5" />
