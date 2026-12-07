@@ -19,8 +19,10 @@ Required repository settings in GitHub:
   `Olda-Hal/CEPEM` (the website workflow dispatches the deploy workflow there).
 - Variables: `PROD_WEB_DOMAIN`, `STAGING_WEB_DOMAIN`.
 
-The `Deploy CEPEM website` workflow must exist on CEPEM's `main` branch before
-the first website pipeline run.
+Until these variables exist, the `Build, scan and push images` job stops with
+an explicit “variable is not set” error; the frontend/backend/compose checks
+already pass. The `Deploy CEPEM website` workflow must exist on CEPEM's `main`
+branch before the first website pipeline run.
 
 ## Compose files
 
