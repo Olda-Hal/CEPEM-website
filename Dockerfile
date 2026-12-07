@@ -9,16 +9,17 @@ COPY . .
 # variable in docker-compose would not reach the built bundle.
 ARG VITE_API_BASE_URL=http://localhost:8001
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
-RUN npm run build
 
-FROM node:20-alpine AS runner
-WORKDIR /app
+# Used by the public smoke test to prove which image is live.
+ARG BUILD_NUMBER=dev
+RUN npm run build \
+    && echo "$BUILD_NUMBER" > dist/build_number.txt
 
-COPY package*.json ./
-RUN npm ci --omit=dev
+# Static runtime. `vite preview` needs devDependencies, so the previous
+# Node-based runner could not start with `npm ci --omit=dev`.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
 
-COPY --from=build /app/dist ./dist
-COPY vite.config.ts ./vite.config.ts
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 4173
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+EXPOSE 8080

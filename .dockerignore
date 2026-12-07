@@ -4,3 +4,6 @@ dist
 .gitignore
 backend
 *.log
+.env
+.env.*
+!.env.example

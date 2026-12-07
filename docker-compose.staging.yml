@@ -1,0 +1,51 @@
+# Staging website stack. Joins the CEPEM staging network and talks to the
+# staging DatabaseAPI, which is refreshed weekly from production.
+name: cepem-website-staging
+
+services:
+  frontend:
+    image: ghcr.io/olda-hal/cepem-website-frontend:${IMAGE_TAG:?IMAGE_TAG must be set}
+    pull_policy: always
+    container_name: cepem_website_staging_frontend
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3111}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  backend:
+    image: ghcr.io/olda-hal/cepem-website-backend:${IMAGE_TAG:?IMAGE_TAG must be set}
+    pull_policy: always
+    container_name: cepem_website_staging_backend
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8101}:8000"
+    networks:
+      - default
+      - cepem_shared
+    environment:
+      - PYTHONUNBUFFERED=1
+      - APP_HOST=${APP_HOST:?set APP_HOST}
+      - DATABASE_API_BASE_URL=${DATABASE_API_BASE_URL:-http://database-api:5001}
+      - DATABASE_API_SERVICE_KEY=${DATABASE_API_SERVICE_KEY:?set DATABASE_API_SERVICE_KEY}
+      - CORS_ALLOW_ORIGINS=${CORS_ALLOW_ORIGINS:?set CORS_ALLOW_ORIGINS}
+      - CORS_ALLOW_METHODS=${CORS_ALLOW_METHODS:-*}
+      - CORS_ALLOW_HEADERS=${CORS_ALLOW_HEADERS:-*}
+      - CORS_ALLOW_CREDENTIALS=${CORS_ALLOW_CREDENTIALS:-true}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  cepem_shared:
+    external: true
+    name: ${CEPEM_NETWORK:-cepem_staging_network}

@@ -1,6 +1,33 @@
 # CEPEM Website
 
-React frontend (Vite) with a simple Python backend (FastAPI).
+React frontend (Vite, served by nginx) with a simple Python backend (FastAPI).
+
+## CI/CD
+
+- `main` → production website, deployed through the CEPEM repository's
+  `Deploy CEPEM website` workflow (production approval required).
+- `development` → staging website, deployed automatically after the image
+  build.
+- Images are built and scanned in GitHub Actions and pulled from GHCR as
+  `ghcr.io/olda-hal/cepem-website-{frontend,backend}:sha-<commit>`.
+- The CEPEM repository owns the Ansible/nginx/server configuration. See
+  [../CEPEM/docs/CI-CD.md](../CEPEM/docs/CI-CD.md).
+
+Required repository settings in GitHub:
+
+- Secrets: `CEPEM_DISPATCH_TOKEN` — fine-grained PAT with **Actions: write** on
+  `Olda-Hal/CEPEM` (the website workflow dispatches the deploy workflow there).
+- Variables: `PROD_WEB_DOMAIN`, `STAGING_WEB_DOMAIN`.
+
+The `Deploy CEPEM website` workflow must exist on CEPEM's `main` branch before
+the first website pipeline run.
+
+## Compose files
+
+- `docker-compose.yml` — local development/build.
+- `docker-compose.prod.yml` — pull-only production stack on `cepem_network`.
+- `docker-compose.staging.yml` — pull-only staging stack on
+  `cepem_staging_network`.
 
 ## Prerequisites
 
