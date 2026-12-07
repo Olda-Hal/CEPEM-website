@@ -178,6 +178,7 @@ jobs:
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
 
       - name: Scan backend image
         uses: aquasecurity/trivy-action@0.28.0
@@ -188,6 +189,7 @@ jobs:
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
+          trivyignores: .trivyignore
 
       - name: Trigger the CEPEM website deploy workflow
         env:

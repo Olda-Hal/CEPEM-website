@@ -1,0 +1,2 @@
+# Trivy ignores for the CEPEM-website CI image scan.
+# Add a CVE only with a reason and an expiry date.
