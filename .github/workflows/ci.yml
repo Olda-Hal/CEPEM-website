@@ -170,7 +170,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=website-backend
 
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ env.IMAGE_PREFIX }}/cepem-website-frontend:${{ steps.tag.outputs.tag }}
           format: table
@@ -181,7 +181,7 @@ jobs:
           trivyignores: .trivyignore
 
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ env.IMAGE_PREFIX }}/cepem-website-backend:${{ steps.tag.outputs.tag }}
           format: table
